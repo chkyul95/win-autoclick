@@ -1,0 +1,210 @@
+#include <windows.h>
+#include <commctrl.h>
+
+#include <stdlib.h>
+#include <errno.h>
+
+constexpr int HOTKEY_ID = 1;
+
+static volatile bool g_isClicking = false;
+static HANDLE g_hThread = NULL;
+
+LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData) {
+    switch (uMsg) {
+        case WM_CHAR: {
+            char ch = (char)wParam;
+            if (ch < 32) break;
+            if (ch >= '0' && ch <= '9') break;
+            if (ch == '.') {
+                char buf[256];
+                GetWindowText(hWnd, buf, 256);
+                DWORD start = 0, end = 0;
+                SendMessage(hWnd, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+                
+                BOOL hasDot = FALSE;
+                for (int i = 0; buf[i] != '\0'; ++i) {
+                    if (buf[i] == '.' && (i < (int)start || i >= (int)end)) {
+                        hasDot = TRUE;
+                        break;
+                    }
+                }
+                if (!hasDot) break;
+            }
+            MessageBeep(MB_OK);
+            return 0;
+        }
+        case WM_PASTE:
+            break;
+        
+        case WM_NCDESTROY:
+            RemoveWindowSubclass(hWnd, FloatEditProc, uIdSubclass);
+            break;
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+bool GetEditDouble(HWND hEdit, double* outValue) {
+    char buf[256];
+    int len = GetWindowText(hEdit, buf, (int)sizeof(buf));
+    if (len <= 0) return false;
+    
+    char* end = NULL;
+    errno = 0;
+    double value = strtod(buf, &end);
+    
+    if (end == buf || errno == ERANGE) {
+        return false;
+    }
+    
+    if (*end != '\0') return false;
+    
+    *outValue = value;
+    return true;
+}
+
+void ClickLeft() {
+    INPUT btn[2] = {0};
+    btn[0].type = INPUT_MOUSE; btn[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+    btn[1].type = INPUT_MOUSE; btn[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+    SendInput(2, btn, sizeof(INPUT));
+}
+
+DWORD WINAPI InputThread(LPVOID lpParam) {
+    DWORD interval = (DWORD)(uintptr_t)lpParam;
+    
+    while (g_isClicking) {
+        ClickLeft();
+        if (interval > 0) {
+            Sleep(interval);
+        }
+    }
+    return 0;
+}
+
+void StopClicking() {
+    g_isClicking = false;
+    if (g_hThread != NULL) {
+        WaitForSingleObject(g_hThread, INFINITE);
+        CloseHandle(g_hThread);
+        g_hThread = NULL;
+    }
+}
+
+LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
+    static HWND hLabel;
+    static HWND hLabel2;
+    static HWND hLabel3;
+    static HWND hEdit;
+    
+    static HFONT hUiFont = NULL;
+    
+    static DWORD interval;
+    switch (message) {
+        case WM_CLOSE:
+            StopClicking();
+            UnregisterHotKey(hWnd, HOTKEY_ID);
+            DestroyWindow(hWnd);
+            break;
+        case WM_DESTROY:
+            PostQuitMessage(0);
+            break;
+        case WM_CREATE:
+            HINSTANCE hInstance = GetModuleHandle(NULL);
+            
+            if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL, VK_F3)) {
+                MessageBox(NULL, "Hotkey Registration Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
+            }
+            hLabel = CreateWindowEx(0, "STATIC", "Click",
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, NULL, hInstance, NULL);
+            hEdit = CreateWindowEx(WS_EX_CLIENTEDGE, "EDIT", "0",
+                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)101, hInstance, NULL);
+            hLabel2 = CreateWindowEx(0, "STATIC", "times per second",
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, NULL, hInstance, NULL);
+            hLabel3 = CreateWindowEx(0, "STATIC", "Hotkey: Ctrl + F3",
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 90, 60, 100, 20, hWnd, NULL, hInstance, NULL);
+            
+            NONCLIENTMETRICS ncm = {sizeof(ncm)};
+            if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0)) {
+                hUiFont = CreateFontIndirect(&ncm.lfMessageFont);
+            }
+            
+            if (hUiFont) {
+                SendMessage(hLabel, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessage(hLabel2, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessage(hLabel3, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessage(hEdit, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+            }
+            
+            SetWindowSubclass(hEdit, FloatEditProc, 1, 0);
+            break;
+        case WM_HOTKEY: {
+            switch (wParam) {
+                case HOTKEY_ID:
+                    if (!g_isClicking) {
+                        double clicksPerSecond = 0.0;
+                        if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0) {
+                            MessageBox(NULL, "Invalid Input!", "Error", MB_ICONEXCLAMATION | MB_OK);
+                            break;
+                        }
+                        interval = (DWORD)(1000.0 / clicksPerSecond);
+                        g_isClicking = true;
+                        g_hThread = CreateThread(NULL, 0, InputThread, (LPVOID)(uintptr_t)interval, 0, NULL);
+                    } else {
+                        StopClicking();
+                    }
+                    break;
+            }
+            break;
+        default:
+            return DefWindowProc(hWnd, message, wParam, lParam);
+        }
+    }
+    return 0;
+}
+
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd) {
+    const char szClassName[] = "Autoclick";
+    
+    HWND hWnd = FindWindow(szClassName, "Autoclick");
+    if (hWnd != NULL) {
+        SetForegroundWindow(hWnd);
+        return 0;
+    }
+    
+    MSG msg;
+    WNDCLASSEX wc = {};
+    
+    wc.cbSize = sizeof(WNDCLASSEX);
+    wc.style = 0;
+    wc.lpfnWndProc = WndProc;
+    wc.cbClsExtra = 0;
+    wc.cbWndExtra = 0;
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wc.hInstance = hInstance;
+    wc.hIcon = LoadIcon(NULL, IDI_APPLICATION);
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.lpszMenuName = NULL;
+    wc.lpszClassName = szClassName;
+    wc.hIconSm = LoadIcon(NULL, IDI_APPLICATION);
+    
+    if (!RegisterClassEx(&wc)) {
+        MessageBox(NULL, "Window Registration Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
+        return 1;
+    }
+    
+    hWnd = CreateWindowEx(WS_EX_CLIENTEDGE, szClassName, "Autoclick", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 300, 160, NULL, NULL, hInstance, NULL);
+    
+    if (hWnd == NULL) {
+        MessageBox(NULL, "Window Creation Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
+        return 1;
+    }
+    
+    ShowWindow(hWnd, nShowCmd);
+    UpdateWindow(hWnd);
+    
+    while (GetMessage(&msg, NULL, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+    return msg.wParam;
+}

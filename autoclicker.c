@@ -54,6 +54,22 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
             return 0;
         }
         case WM_PASTE:
+            if (OpenClipboard(hWnd)) {
+                HANDLE hData = GetClipboardData(CF_UNICODETEXT);
+                bool valid = true;
+                if (hData) {
+                    const wchar_t* clipText = (const wchar_t*)GlobalLock(hData);
+                    if (clipText) {
+                        valid = IsValidFloatText(clipText);
+                        GlobalUnlock(hData);
+                    }
+                }
+                CloseClipboard();
+                if (!valid) {
+                    MessageBeep(MB_OK);
+                    return 0;
+                }
+            }
             break;
         
         case WM_NCDESTROY:

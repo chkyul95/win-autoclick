@@ -4,8 +4,7 @@
 #include <stdlib.h>
 #include <errno.h>
 
-constexpr int HOTKEY_ID = 1;
-constexpr int EDIT_ID = 101;
+enum : int { HOTKEY_ID = 1, EDIT_ID = 101 };
 constexpr size_t BUF_SIZE = 256;
 constexpr double MAX_CPS = 1'000.0;
 

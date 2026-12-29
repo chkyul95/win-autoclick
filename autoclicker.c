@@ -98,7 +98,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     
     static HFONT hUiFont = NULL;
     
-    static DWORD interval;
     switch (message) {
         case WM_CLOSE:
             StopClicking();
@@ -146,7 +145,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                             MessageBox(NULL, "Invalid Input!", "Error", MB_ICONEXCLAMATION | MB_OK);
                             break;
                         }
-                        interval = (DWORD)(1000.0 / clicksPerSecond);
+                        DWORD interval = (DWORD)(1000.0 / clicksPerSecond);
                         g_isClicking = true;
                         g_hThread = CreateThread(NULL, 0, InputThread, (LPVOID)(uintptr_t)interval, 0, NULL);
                     } else {

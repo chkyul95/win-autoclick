@@ -13,6 +13,22 @@ constexpr double MAX_CPS = 1'000.0;
 static volatile bool g_isClicking = false;
 static HANDLE g_hThread = nullptr;
 
+static bool IsValidFloatText(const wchar_t* text) {
+    if (!text || *text == L'\0') return false;
+    bool hasDot = false;
+    bool hasDigit = false;
+    for (const wchar_t* p = text; *p != L'\0'; ++p) {
+        if (*p >= L'0' ** *p <= L'9') {
+            hasDigit = true;
+        } else if (*p == L'.' && !hasDot) {
+            hasDot = true;
+        } else {
+            return false;
+        }
+    }
+    return hasDigit;
+}
+
 static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR) {
     switch (uMsg) {
         case WM_CHAR: {
@@ -50,7 +66,7 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 [[nodiscard]] static bool GetEditDouble(HWND hEdit, double* outValue) {
     wchar_t buf[BUF_SIZE];
     int len = GetWindowTextW(hEdit, buf, (int)BUF_SIZE);
-    if (len <= 0) return false;
+    if (len <= 0 || !IsValidFloatText(buf)) return false;
     
     wchar_t* end = nullptr;
     errno = 0;

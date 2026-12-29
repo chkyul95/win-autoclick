@@ -117,7 +117,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
             hLabel = CreateWindowEx(0, "STATIC", "Click",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, NULL, hInstance, NULL);
             hEdit = CreateWindowEx(WS_EX_CLIENTEDGE, "EDIT", "0",
-                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)101, hInstance, NULL);
+                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)(UINT_PTR)101, hInstance, NULL);
             hLabel2 = CreateWindowEx(0, "STATIC", "times per second",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, NULL, hInstance, NULL);
             hLabel3 = CreateWindowEx(0, "STATIC", "Hotkey: Ctrl + F3",

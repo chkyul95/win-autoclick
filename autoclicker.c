@@ -265,11 +265,16 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
     const wchar_t szClassName[] = L"Autoclick";
     
-    HWND hWnd = FindWindowW(szClassName, L"Autoclick");
-    if (hWnd != nullptr) {
-        SetForegroundWindow(hWnd);
+    HANDLE hMutex = CreateMutexW(nullptr, TRUE, L"Local\\AutoclickSingleInstanceMutex");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        HWND hExisting = FindWindowW(szClassName, nullptr);
+        if (hExisting) SetForegroundWindow(hExisting);
+        if (hMutex) CloseHandle(hMutex);
         return 0;
     }
+    
+    INITCOMMONCONTROLSEX icex = {sizeof(icex), ICC_STANDARD_CLASSES};
+    InitCommonControlsEx(&icex);
     
     MSG msg;
     WNDCLASSEXW wc = {};
@@ -289,13 +294,15 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
     
     if (!RegisterClassExW(&wc)) {
         MessageBoxW(nullptr, L"Window Registration Failed!", L"Error", MB_ICONEXCLAMATION | MB_OK);
+        if (hMutex) CloseHandle(hMutex);
         return 1;
     }
     
-    hWnd = CreateWindowExW(WS_EX_CLIENTEDGE, szClassName, L"Autoclick", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, 300, 160, nullptr, nullptr, hInstance, nullptr);
+    HWND hWnd = CreateWindowExW(WS_EX_CLIENTEDGE, szClassName, L"Autoclick", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, 300, 160, nullptr, nullptr, hInstance, nullptr);
     
     if (hWnd == nullptr) {
         MessageBoxW(nullptr, L"Window Creation Failed!", L"Error", MB_ICONEXCLAMATION | MB_OK);
+        if (hMutex) CloseHandle(hMutex);
         return 1;
     }
     
@@ -306,5 +313,6 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    if (hMutex) CloseHandle(hMutex);
     return msg.wParam;
 }

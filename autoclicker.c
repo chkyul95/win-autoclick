@@ -16,7 +16,7 @@ enum : int {
     STATUS_ID = 102
 };
 
-constexpr size_t BUF_SIZE = 256;
+constexpr size_t BUF_SIZE = 32;
 constexpr double MIN_CPS = 0.1;
 constexpr double MAX_CPS = 1'000.0;
 
@@ -331,6 +331,9 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 ScaleDpi(20, dpi), ScaleDpi(80, dpi), ScaleDpi(245, dpi), ScaleDpi(20, dpi),
                 hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
             
+            SendMessageW(hEdit, EM_LIMITTEXT, 12, 0);
+            SetWindowSubclass(hEdit, FloatEditProc, 1, 0);
+            
             UpdateLayoutForDpi(hWnd, dpi, hLabel, hEdit, hLabel2, hLabel3, hStatus, &hUiFont);
             
             RECT rc = {0, 0, ScaleDpi(280, dpi), ScaleDpi(125, dpi)};
@@ -338,8 +341,6 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             DWORD exStyle = (DWORD)GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
             AdjustWindowRectExForDpi(&rc, style, FALSE, exStyle, dpi);
             SetWindowPos(hWnd, nullptr, 0, 0, rc.right - rc.left, rc.bottom - rc.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-            
-            SetWindowSubclass(hEdit, FloatEditProc, 1, 0);
             break;
         
         case WM_DPICHANGED:

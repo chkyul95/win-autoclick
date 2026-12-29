@@ -349,10 +349,14 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
         return 1;
     }
     
+    DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    RECT rc = {0, 0, 280, 125};
+    AdjustWindowRectEx(&rc, style, FALSE, 0);
+    
     HWND hWnd = CreateWindowExW(
-        WS_EX_CLIENTEDGE, szClassName, L"Autoclick",
-        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
-        CW_USEDEFAULT, CW_USEDEFAULT, 300, 155,
+        0, szClassName, L"Autoclick", style,
+        CW_USEDEFAULT, CW_USEDEFAULT,
+        rc.right - rc.left, rc.bottom - rc.top,
         nullptr, nullptr, hInstance, nullptr
     );
     

@@ -3,6 +3,7 @@
 
 #include <windows.h>
 #include <commctrl.h>
+#include <timeapi.h>
 
 #include <stddef.h>
 #include <stdint.h>

@@ -163,9 +163,13 @@ static DWORD WINAPI InputThread(LPVOID lpParam) {
         }
     }
     
+    bool usedTimePeriod = false;
     HANDLE hTimer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
     if (!hTimer) {
         hTimer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
+        if (timeBeginPeriod(1) == TIMERR_NOERROR) {
+            usedTimePeriod = true;
+        }
     }
     
     LARGE_INTEGER freq, now;
@@ -190,17 +194,25 @@ static DWORD WINAPI InputThread(LPVOID lpParam) {
         }
         
         if (remainingTicks > 0.0 && hTimer) {
-            LARGE_INTEGER dueTime;
-            dueTime.QuadPart = -(LONGLONG)(remainingTicks * 10'000'000.0 / (double)freq.QuadPart);
-            if (dueTime.QuadPart < 0) {
+            LONGLONG sleep100ns = (LONGLONG)(remainingTicks * 10'000'000.0 / (double)freq.QuadPart);
+            if (sleep100ns >= 5000) {
+                LARGE_INTEGER dueTime;
+                dueTime.QuadPart = -sleep100ns;
                 SetWaitableTimer(hTimer, &dueTime, 0, nullptr, nullptr, FALSE);
                 DWORD waitRes = WaitForMultipleObjects(2, waitHandles, FALSE, INFINITE);
                 if (waitRes == WAIT_OBJECT_0) break;
+            } else {
+                while (WaitForSingleObject(g_hStopEvent, 0) == WAIT_TIMEOUT) {
+                    QueryPerformanceCounter(&now);
+                    if ((double)now.QuadPart >= nextTick) break;
+                    YieldProcessor();
+                }
             }
         }
     }
     
     if (hTimer) CloseHandle(hTimer);
+    if (usedTimePeriod) timeEndPeriod(1);
     return 0;
 }
 

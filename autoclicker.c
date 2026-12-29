@@ -46,7 +46,21 @@ static bool IsValidFloatText(const wchar_t* text) {
 }
 
 static bool CanPasteFloatText(HWND hEdit, const wchar_t* pasteText) {
-    if (!pasteText || *pasteText == L'\0') return false;
+    if (!pasteText) return false;
+    
+    while (*pasteText == L' ' || *pasteText == L'\t' || *pasteText == L'\r' || *pasteText == L'\n') {
+        ++pasteText;
+    }
+    size_t pasteLen = wcslen(pasteText);
+    while (pasteLen > 0) {
+        wchar_t c = pasteText[pasteLen - 1];
+        if (c == L' ' || c == L'\t' || c == L'\r' || c == L'\n') {
+            --pasteLen;
+        } else {
+            break;
+        }
+    }
+    if (pasteLen == 0) return false;
     
     wchar_t currentText[BUF_SIZE] = {};
     int currentLen = GetWindowTextW(hEdit, currentText, (int)BUF_SIZE);
@@ -58,7 +72,6 @@ static bool CanPasteFloatText(HWND hEdit, const wchar_t* pasteText) {
     if ((int)end > currentLen) end = (DWORD)currentLen;
     if (start > end) start = end;
     
-    size_t pasteLen = wcslen(pasteText);
     size_t selLen = (size_t)(end - start);
     if (selLen > (size_t)currentLen) return false;
     if (pasteLen >= BUF_SIZE) return false;

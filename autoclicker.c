@@ -25,6 +25,15 @@ typedef struct {
     double cps;
 } ClickParams;
 
+typedef struct {
+    HWND hLabel;
+    HWND hEdit;
+    HWND hLabel2;
+    HWND hLabel3;
+    HWND hStatus;
+    HFONT hUiFont;
+} AppUiState;
+
 static HANDLE g_hThread = nullptr;
 static HANDLE g_hStopEvent = nullptr;
 static volatile bool g_isClicking = false;
@@ -266,41 +275,37 @@ static int ScaleDpi(int val, UINT dpi) {
     return MulDiv(val, (int)dpi, 96);
 }
 
-static void UpdateLayoutForDpi(HWND hWnd, UINT dpi, HWND hLabel, HWND hEdit, HWND hLabel2, HWND hLabel3, HWND hStatus, HFONT* phUiFont) {
-    if (*phUiFont) {
-        DeleteObject(*phUiFont);
-        *phUiFont = nullptr;
+static void UpdateLayoutForDpi(UINT dpi, AppUiState* ui) {
+    if (ui->hUiFont) {
+        DeleteObject(ui->hUiFont);
+        ui->hUiFont = nullptr;
     }
-    
     NONCLIENTMETRICSW ncm = {};
     ncm.cbSize = sizeof(ncm);
     if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi)) {
-        *phUiFont = CreateFontIndirectW(&ncm.lfMessageFont);
+        ui->hUiFont = CreateFontIndirectW(&ncm.lfMessageFont);
     }
     
-    HWND controls[] = {hLabel, hEdit, hLabel2, hLabel3, hStatus};
-    if (*phUiFont) {
+    HWND controls[] = {ui->hLabel, ui->hEdit, ui->hLabel2, ui->hLabel3, ui->hStatus};
+    if (ui->hUiFont) {
         for (size_t i = 0; i < sizeof(controls) / sizeof(controls[0]); ++i) {
-            HWND hCtrl = controls[i];
-            if (hCtrl) SendMessageW(hCtrl, WM_SETFONT, (WPARAM)*phUiFont, TRUE);
+            if (controls[i]) SendMessageW(controls[i], WM_SETFONT, (WPARAM)ui->hUiFont, TRUE);
         }
     }
     
-    SetWindowPos(hLabel, nullptr, ScaleDpi(20, dpi), ScaleDpi(22, dpi), ScaleDpi(35, dpi), ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
-    SetWindowPos(hEdit,  nullptr, ScaleDpi(60, dpi), ScaleDpi(20, dpi), ScaleDpi(75, dpi), ScaleDpi(22, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
-    SetWindowPos(hLabel2,nullptr, ScaleDpi(145, dpi),ScaleDpi(22, dpi), ScaleDpi(120, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
-    SetWindowPos(hLabel3,nullptr, ScaleDpi(20, dpi), ScaleDpi(55, dpi), ScaleDpi(245, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
-    SetWindowPos(hStatus,nullptr, ScaleDpi(20, dpi), ScaleDpi(80, dpi), ScaleDpi(245, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(ui->hLabel, nullptr, ScaleDpi(20, dpi), ScaleDpi(22, dpi), ScaleDpi(35, dpi), ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(ui->hEdit,  nullptr, ScaleDpi(60, dpi), ScaleDpi(20, dpi), ScaleDpi(75, dpi), ScaleDpi(22, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(ui->hLabel2,nullptr, ScaleDpi(145, dpi),ScaleDpi(22, dpi), ScaleDpi(120, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(ui->hLabel3,nullptr, ScaleDpi(20, dpi), ScaleDpi(55, dpi), ScaleDpi(245, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(ui->hStatus,nullptr, ScaleDpi(20, dpi), ScaleDpi(80, dpi), ScaleDpi(245, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
-    static HWND hEdit = nullptr;
-    static HWND hStatus = nullptr;
-    static HFONT hUiFont = nullptr;
+    AppUiState* ui = (AppUiState*)GetWindowLongPtrW(hWnd, GWLP_USERDATA);
     
     switch (message) {
         case WM_CLOSE:
-            StopClicking(hEdit, hStatus);
+            if (ui) StopClicking(ui->hEdit, ui->hStatus);
             DestroyWindow(hWnd);
             break;
             
@@ -310,9 +315,10 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 CloseHandle(g_hStopEvent);
                 g_hStopEvent = nullptr;
             }
-            if (hUiFont) {
-                DeleteObject(hUiFont);
-                hUiFont = nullptr;
+            if (ui) {
+                if (ui->hUiFont) DeleteObject(ui->hUiFont);
+                HeapFree(GetProcessHeap(), 0, ui);
+                SetWindowLongPtrW(hWnd, GWLP_USERDATA, 0);
             }
             PostQuitMessage(0);
             break;
@@ -322,41 +328,44 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             SetBkMode(hdc, TRANSPARENT);
             return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
         case WM_CREATE:
-            UINT dpi = GetDpiForWindow(hWnd);
-            if (dpi == 0) dpi = 96;
-            
-            HINSTANCE hInstance = GetModuleHandleW(nullptr);
+            ui = (AppUiState*)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(AppUiState));
+            if (!ui) return -1;
+            SetWindowLongPtrW(hWnd, GWLP_USERDATA, (LONG_PTR)ui);
             
             g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            
+            UINT dpi = GetDpiForWindow(hWnd);
+            if (dpi == 0) dpi = 96;
+            HINSTANCE hInstance = GetModuleHandleW(nullptr);
             
             if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL | MOD_NOREPEAT, VK_F3)) {
                 MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Warning", MB_ICONWARNING | MB_OK);
             }
-            HWND hLabel = CreateWindowExW(0, L"STATIC", L"Click",
+            ui->hLabel = CreateWindowExW(0, L"STATIC", L"Click",
                 WS_CHILD | WS_VISIBLE | SS_LEFT,
                 ScaleDpi(20, dpi), ScaleDpi(22, dpi), ScaleDpi(35, dpi), ScaleDpi(20, dpi),
                 hWnd, nullptr, hInstance, nullptr);
-            hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"10",
+            ui->hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"10",
                 WS_CHILD | WS_VISIBLE | ES_RIGHT,
                 ScaleDpi(60, dpi), ScaleDpi(20, dpi), ScaleDpi(75, dpi), ScaleDpi(22, dpi),
                 hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, nullptr);
-            HWND hLabel2 = CreateWindowExW(0, L"STATIC", L"times per second",
+            ui->hLabel2 = CreateWindowExW(0, L"STATIC", L"times per second",
                 WS_CHILD | WS_VISIBLE | SS_LEFT,
                 ScaleDpi(145, dpi), ScaleDpi(22, dpi), ScaleDpi(120, dpi), ScaleDpi(20, dpi),
                 hWnd, nullptr, hInstance, nullptr);
-            HWND hLabel3 = CreateWindowExW(0, L"STATIC", L"Hotkey: Ctrl + F3",
+            ui->hLabel3 = CreateWindowExW(0, L"STATIC", L"Hotkey: Ctrl + F3",
                 WS_CHILD | WS_VISIBLE | SS_CENTER,
                 ScaleDpi(20, dpi), ScaleDpi(55, dpi), ScaleDpi(245, dpi), ScaleDpi(20, dpi),
                 hWnd, nullptr, hInstance, nullptr);
-            hStatus = CreateWindowExW(0, L"STATIC", L"Status: Stopped",
+            ui->hStatus = CreateWindowExW(0, L"STATIC", L"Status: Stopped",
                 WS_CHILD | WS_VISIBLE | SS_CENTER,
                 ScaleDpi(20, dpi), ScaleDpi(80, dpi), ScaleDpi(245, dpi), ScaleDpi(20, dpi),
                 hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
             
-            SendMessageW(hEdit, EM_LIMITTEXT, 12, 0);
-            SetWindowSubclass(hEdit, FloatEditProc, 1, 0);
+            SendMessageW(ui->hEdit, EM_LIMITTEXT, 12, 0);
+            SetWindowSubclass(ui->hEdit, FloatEditProc, 1, 0);
             
-            UpdateLayoutForDpi(hWnd, dpi, hLabel, hEdit, hLabel2, hLabel3, hStatus, &hUiFont);
+            UpdateLayoutForDpi(dpi, ui);
             
             RECT rc = {0, 0, ScaleDpi(280, dpi), ScaleDpi(125, dpi)};
             DWORD style = (DWORD)GetWindowLongPtrW(hWnd, GWL_STYLE);
@@ -366,21 +375,23 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             break;
         
         case WM_DPICHANGED:
-            UINT newDpi = HIWORD(wParam);
-            RECT* prcNewWindow = (RECT*)lParam;
-            SetWindowPos(hWnd, nullptr,
-                prcNewWindow->left, prcNewWindow->top,
-                prcNewWindow->right - prcNewWindow->left,
-                prcNewWindow->bottom - prcNewWindow->top,
-                SWP_NOZORDER | SWP_NOACTIVATE);
-            UpdateLayoutForDpi(hWnd, newDpi, hLabel, hEdit, hLabel2, hLabel3, hStatus, &hUiFont);
+            if (ui) {
+                UINT newDpi = HIWORD(wParam);
+                RECT* prcNewWindow = (RECT*)lParam;
+                SetWindowPos(hWnd, nullptr,
+                    prcNewWindow->left, prcNewWindow->top,
+                    prcNewWindow->right - prcNewWindow->left,
+                    prcNewWindow->bottom - prcNewWindow->top,
+                    SWP_NOZORDER | SWP_NOACTIVATE);
+                UpdateLayoutForDpi(newDpi, ui);
+            }
             break;
         
         case WM_HOTKEY:
             if (wParam == HOTKEY_ID) {
                 if (!g_isClicking) {
                     double clicksPerSecond = 0.0;
-                    if (!GetEditDouble(hEdit, &clicksPerSecond) || !(clicksPerSecond >= MIN_CPS && clicksPerSecond <= MAX_CPS)) {
+                    if (!GetEditDouble(ui->hEdit, &clicksPerSecond) || !(clicksPerSecond >= MIN_CPS && clicksPerSecond <= MAX_CPS)) {
                         MessageBoxW(nullptr, L"Enter a valid CPS value between 0.1 and 1000.", L"Invalid Input", MB_ICONEXCLAMATION | MB_OK);
                         break;
                     }
@@ -398,10 +409,10 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                     }
                     
                     g_isClicking = true;
-                    EnableWindow(hEdit, FALSE);
-                    SetWindowTextW(hStatus, L"Status: Running...");
+                    EnableWindow(ui->hEdit, FALSE);
+                    SetWindowTextW(ui->hStatus, L"Status: Running...");
                 } else {
-                    StopClicking(hEdit, hStatus);
+                    StopClicking(ui->hEdit, ui->hStatus);
                 }
             }
             break;

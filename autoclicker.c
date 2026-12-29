@@ -157,7 +157,7 @@ static DWORD WINAPI InputThread(LPVOID lpParam) {
     return 0;
 }
 
-static void StopClicking() {
+static void StopClicking(HWND hEdit) {
     if (!g_isClicking) return;
     
     if (g_hStopEvent) {
@@ -169,6 +169,8 @@ static void StopClicking() {
         g_hThread = nullptr;
     }
     g_isClicking = false;
+    
+    if (hEdit) EnableWindow(hEdit, TRUE);
 }
 
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -178,7 +180,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
     
     switch (message) {
         case WM_CLOSE:
-            StopClicking();
+            StopClicking(hEdit);
             UnregisterHotKey(hWnd, HOTKEY_ID);
             if (g_hStopEvent) {
                 CloseHandle(g_hStopEvent);
@@ -247,8 +249,9 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                     }
                     
                     g_isClicking = true;
+                    EnableWindow(hEdit, FALSE);
                 } else {
-                    StopClicking();
+                    StopClicking(hEdit);
                 }
             }
             break;

@@ -21,7 +21,7 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
             if (ch >= '0' && ch <= '9') break;
             if (ch == '.') {
                 char buf[BUF_SIZE];
-                int len = GetWindowText(hWnd, buf, sizeof(buf));
+                int len = GetWindowText(hWnd, buf, (int)sizeof(buf));
                 DWORD start = 0, end = 0;
                 SendMessage(hWnd, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
                 

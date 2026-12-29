@@ -10,7 +10,7 @@ constexpr size_t BUF_SIZE = 256;
 constexpr double MAX_CPS = 1'000.0;
 
 static volatile bool g_isClicking = false;
-static HANDLE g_hThread = NULL;
+static HANDLE g_hThread = nullptr;
 
 static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR) {
     switch (uMsg) {
@@ -51,7 +51,7 @@ static bool GetEditDouble(HWND hEdit, double* outValue) {
     int len = GetWindowText(hEdit, buf, (int)sizeof(buf));
     if (len <= 0) return false;
     
-    char* end = NULL;
+    char* end = nullptr;
     errno = 0;
     double value = strtod(buf, &end);
     
@@ -86,17 +86,17 @@ static DWORD WINAPI InputThread(LPVOID lpParam) {
 
 static void StopClicking() {
     g_isClicking = false;
-    if (g_hThread != NULL) {
+    if (g_hThread != nullptr) {
         WaitForSingleObject(g_hThread, INFINITE);
         CloseHandle(g_hThread);
-        g_hThread = NULL;
+        g_hThread = nullptr;
     }
 }
 
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
     static HWND hEdit;
     
-    static HFONT hUiFont = NULL;
+    static HFONT hUiFont = nullptr;
     
     switch (message) {
         case WM_CLOSE:
@@ -109,19 +109,19 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             PostQuitMessage(0);
             break;
         case WM_CREATE: {
-            HINSTANCE hInstance = GetModuleHandle(NULL);
+            HINSTANCE hInstance = GetModuleHandle(nullptr);
             
             if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL, VK_F3)) {
-                MessageBox(NULL, "Hotkey Registration Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
+                MessageBox(nullptr, "Hotkey Registration Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
             }
             HWND hLabel = CreateWindowEx(0, "STATIC", "Click",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, NULL, hInstance, NULL);
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, nullptr, hInstance, nullptr);
             hEdit = CreateWindowEx(WS_EX_CLIENTEDGE, "EDIT", "0",
-                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, NULL);
+                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, nullptr);
             HWND hLabel2 = CreateWindowEx(0, "STATIC", "times per second",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, NULL, hInstance, NULL);
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, nullptr, hInstance, nullptr);
             HWND hLabel3 = CreateWindowEx(0, "STATIC", "Hotkey: Ctrl + F3",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 90, 60, 100, 20, hWnd, NULL, hInstance, NULL);
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 90, 60, 100, 20, hWnd, nullptr, hInstance, nullptr);
             
             NONCLIENTMETRICS ncm = {};
             ncm.cbSize = sizeof(ncm);
@@ -146,12 +146,12 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                     if (!g_isClicking) {
                         double clicksPerSecond = 0.0;
                         if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > MAX_CPS) {
-                            MessageBox(NULL, "Invalid Input! Enter a CPS value between 0 and 1000.", "Error", MB_ICONEXCLAMATION | MB_OK);
+                            MessageBox(nullptr, "Invalid Input! Enter a CPS value between 0 and 1000.", "Error", MB_ICONEXCLAMATION | MB_OK);
                             break;
                         }
                         DWORD interval = (DWORD)(1000.0 / clicksPerSecond);
                         g_isClicking = true;
-                        g_hThread = CreateThread(NULL, 0, InputThread, (LPVOID)(uintptr_t)interval, 0, NULL);
+                        g_hThread = CreateThread(nullptr, 0, InputThread, (LPVOID)(uintptr_t)interval, 0, nullptr);
                     } else {
                         StopClicking();
                     }
@@ -169,7 +169,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nShowCmd) {
     const char szClassName[] = "Autoclick";
     
     HWND hWnd = FindWindow(szClassName, "Autoclick");
-    if (hWnd != NULL) {
+    if (hWnd != nullptr) {
         SetForegroundWindow(hWnd);
         return 0;
     }
@@ -184,28 +184,28 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nShowCmd) {
     wc.cbWndExtra = 0;
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wc.hInstance = hInstance;
-    wc.hIcon = LoadIcon(NULL, IDI_APPLICATION);
-    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
-    wc.lpszMenuName = NULL;
+    wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wc.lpszMenuName = nullptr;
     wc.lpszClassName = szClassName;
-    wc.hIconSm = LoadIcon(NULL, IDI_APPLICATION);
+    wc.hIconSm = LoadIcon(nullptr, IDI_APPLICATION);
     
     if (!RegisterClassEx(&wc)) {
-        MessageBox(NULL, "Window Registration Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
+        MessageBox(nullptr, "Window Registration Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
         return 1;
     }
     
-    hWnd = CreateWindowEx(WS_EX_CLIENTEDGE, szClassName, "Autoclick", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 300, 160, NULL, NULL, hInstance, NULL);
+    hWnd = CreateWindowEx(WS_EX_CLIENTEDGE, szClassName, "Autoclick", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 300, 160, nullptr, nullptr, hInstance, nullptr);
     
-    if (hWnd == NULL) {
-        MessageBox(NULL, "Window Creation Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
+    if (hWnd == nullptr) {
+        MessageBox(nullptr, "Window Creation Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
         return 1;
     }
     
     ShowWindow(hWnd, nShowCmd);
     UpdateWindow(hWnd);
     
-    while (GetMessage(&msg, NULL, 0, 0) > 0) {
+    while (GetMessage(&msg, nullptr, 0, 0) > 0) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }

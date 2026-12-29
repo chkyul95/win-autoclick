@@ -6,7 +6,12 @@
 #include <stdlib.h>
 #include <errno.h>
 
-enum : int { HOTKEY_ID = 1, EDIT_ID = 101 };
+enum : int {
+    HOTKEY_ID = 1,
+    EDIT_ID = 101,
+    STATUS_ID = 102
+};
+
 constexpr size_t BUF_SIZE = 256;
 constexpr double MAX_CPS = 1'000.0;
 
@@ -157,7 +162,7 @@ static DWORD WINAPI InputThread(LPVOID lpParam) {
     return 0;
 }
 
-static void StopClicking(HWND hEdit) {
+static void StopClicking(HWND hEdit, HWND hStatus) {
     if (!g_isClicking) return;
     
     if (g_hStopEvent) {
@@ -171,16 +176,17 @@ static void StopClicking(HWND hEdit) {
     g_isClicking = false;
     
     if (hEdit) EnableWindow(hEdit, TRUE);
+    if (hStatus) SetWindowTextW(hStatus, L"Status: Stopped");
 }
 
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
-    static HWND hEdit;
-    
+    static HWND hEdit = nullptr;
+    static HWND hStatus = nullptr;
     static HFONT hUiFont = nullptr;
     
     switch (message) {
         case WM_CLOSE:
-            StopClicking(hEdit);
+            StopClicking(hEdit, hStatus);
             UnregisterHotKey(hWnd, HOTKEY_ID);
             if (g_hStopEvent) {
                 CloseHandle(g_hStopEvent);
@@ -208,10 +214,11 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, nullptr, hInstance, nullptr);
             HWND hLabel3 = CreateWindowExW(0, L"STATIC", L"Hotkey: Ctrl + F3",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 90, 60, 100, 20, hWnd, nullptr, hInstance, nullptr);
+            hStatus = CreateWindowExW(0, L"STATIC", L"Status: Stopped",
+                WS_CHILD | WS_VISIBLE | SS_CENTER, 20, 80, 245, 20, hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
             
             NONCLIENTMETRICS ncm = {};
             ncm.cbSize = sizeof(ncm);
-            
             if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0)) {
                 hUiFont = CreateFontIndirect(&ncm.lfMessageFont);
             }
@@ -221,6 +228,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 SendMessage(hLabel2, WM_SETFONT, (WPARAM)hUiFont, TRUE);
                 SendMessage(hLabel3, WM_SETFONT, (WPARAM)hUiFont, TRUE);
                 SendMessage(hEdit, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessageW(hStatus, WM_SETFONT, (WPARAM)hUiFont, TRUE);
             }
             
             SetWindowSubclass(hEdit, FloatEditProc, 1, 0);
@@ -250,8 +258,9 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                     
                     g_isClicking = true;
                     EnableWindow(hEdit, FALSE);
+                    SetWindowTextW(hStatus, L"Status: Running...");
                 } else {
-                    StopClicking(hEdit);
+                    StopClicking(hEdit, hStatus);
                 }
             }
             break;

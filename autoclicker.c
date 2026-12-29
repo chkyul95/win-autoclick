@@ -316,7 +316,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
     HANDLE hMutex = CreateMutexW(nullptr, TRUE, L"Local\\AutoclickSingleInstanceMutex");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         HWND hExisting = FindWindowW(szClassName, nullptr);
-        if (hExisting) SetForegroundWindow(hExisting);
+        if (hExisting) {
+            if (IsIconic(hExisting)) ShowWindow(hExisting, SW_RESTORE);
+            SetForegroundWindow(hExisting);
+        }
         if (hMutex) CloseHandle(hMutex);
         return 0;
     }

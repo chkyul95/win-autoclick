@@ -249,6 +249,33 @@ static int ScaleDpi(int val, UINT dpi) {
     return MulDiv(val, (int)dpi, 96);
 }
 
+static void UpdateLayoutForDpi(HWND hWnd, UINT dpi, HWND hLabel, HWND hEdit, HWND hLabel2, HWND hLabel3, HWND hStatus, HFONT* phUiFont) {
+    if (*phUiFont) {
+        DeleteObject(*phUiFont);
+        *phUiFont = nullptr;
+    }
+    
+    NONCLIENTMETRICSW ncm = {};
+    ncm.cbSize = sizeof(ncm);
+    if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi)) {
+        *phUiFont = CreateFontIndirectW(&ncm.lfMessageFont);
+    }
+    
+    HWND controls[] = {hLabel, hEdit, hLabel2, hLabel3, hStatus};
+    if (*phUiFont) {
+        for (size_t i = 0; i < sizeof(controls) / sizeof(controls[0]); ++i) {
+            HWND hCtrl = controls[i];
+            if (hCtrl) SendMessageW(hCtrl, WM_SETFONT, (WPARAM)*phUiFont, TRUE);
+        }
+    }
+    
+    SetWindowPos(hLabel, nullptr, ScaleDpi(20, dpi), ScaleDpi(22, dpi), ScaleDpi(35, dpi), ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(hEdit,  nullptr, ScaleDpi(60, dpi), ScaleDpi(20, dpi), ScaleDpi(75, dpi), ScaleDpi(22, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(hLabel2,nullptr, ScaleDpi(145, dpi),ScaleDpi(22, dpi), ScaleDpi(120, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(hLabel3,nullptr, ScaleDpi(20, dpi), ScaleDpi(55, dpi), ScaleDpi(245, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(hStatus,nullptr, ScaleDpi(20, dpi), ScaleDpi(80, dpi), ScaleDpi(245, dpi),ScaleDpi(20, dpi), SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
     static HWND hEdit = nullptr;
     static HWND hStatus = nullptr;
@@ -304,21 +331,26 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 ScaleDpi(20, dpi), ScaleDpi(80, dpi), ScaleDpi(245, dpi), ScaleDpi(20, dpi),
                 hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
             
-            NONCLIENTMETRICSW ncm = {};
-            ncm.cbSize = sizeof(ncm);
-            if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi)) {
-                hUiFont = CreateFontIndirectW(&ncm.lfMessageFont);
-            }
+            UpdateLayoutForDpi(hWnd, dpi, hLabel, hEdit, hLabel2, hLabel3, hStatus, &hUiFont);
             
-            if (hUiFont) {
-                SendMessageW(hLabel, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-                SendMessageW(hLabel2, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-                SendMessageW(hLabel3, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-                SendMessageW(hEdit, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-                SendMessageW(hStatus, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-            }
+            RECT rc = {0, 0, ScaleDpi(280, dpi), ScaleDpi(125, dpi)};
+            DWORD style = (DWORD)GetWindowLongPtrW(hWnd, GWL_STYLE);
+            DWORD exStyle = (DWORD)GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
+            AdjustWindowRectExForDpi(&rc, style, FALSE, exStyle, dpi);
+            SetWindowPos(hWnd, nullptr, 0, 0, rc.right - rc.left, rc.bottom - rc.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
             
             SetWindowSubclass(hEdit, FloatEditProc, 1, 0);
+            break;
+        
+        case WM_DPICHANGED:
+            UINT newDpi = HIWORD(wParam);
+            RECT* prcNewWindow = (RECT*)lParam;
+            SetWindowPos(hWnd, nullptr,
+                prcNewWindow->left, prcNewWindow->top,
+                prcNewWindow->right - prcNewWindow->left,
+                prcNewWindow->bottom - prcNewWindow->top,
+                SWP_NOZORDER | SWP_NOACTIVATE);
+            UpdateLayoutForDpi(hWnd, newDpi, hLabel, hEdit, hLabel2, hLabel3, hStatus, &hUiFont);
             break;
         
         case WM_HOTKEY:

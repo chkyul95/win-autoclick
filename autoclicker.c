@@ -13,6 +13,7 @@ enum : int {
 };
 
 constexpr size_t BUF_SIZE = 256;
+constexpr double MIN_CPS = 0.1;
 constexpr double MAX_CPS = 1'000.0;
 
 typedef struct {
@@ -238,8 +239,8 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             if (wParam == HOTKEY_ID) {
                 if (!g_isClicking) {
                     double clicksPerSecond = 0.0;
-                    if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > MAX_CPS) {
-                        MessageBoxW(nullptr, L"Enter a valid CPS value between 0 and 1000.", L"Invalid Input", MB_ICONEXCLAMATION | MB_OK);
+                    if (!GetEditDouble(hEdit, &clicksPerSecond) || !(clicksPerSecond >= MIN_CPS && clicksPerSecond <= MAX_CPS)) {
+                        MessageBoxW(nullptr, L"Enter a valid CPS value between 0.1 and 1000.", L"Invalid Input", MB_ICONEXCLAMATION | MB_OK);
                         break;
                     }
                     

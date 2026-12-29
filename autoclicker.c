@@ -209,7 +209,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             }
             HWND hLabel = CreateWindowExW(0, L"STATIC", L"Click",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 22, 35, 20, hWnd, nullptr, hInstance, nullptr);
-            hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"0",
+            hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"10",
                 WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 75, 22, hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, nullptr);
             HWND hLabel2 = CreateWindowExW(0, L"STATIC", L"times per second",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 145, 22, 120, 20, hWnd, nullptr, hInstance, nullptr);

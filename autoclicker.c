@@ -343,7 +343,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             HINSTANCE hInstance = GetModuleHandleW(nullptr);
             
             if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL | MOD_NOREPEAT, VK_F3)) {
-                MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Warning", MB_ICONWARNING | MB_OK);
+                MessageBoxW(hWnd, L"Hotkey Registration Failed!", L"Warning", MB_ICONWARNING | MB_OK);
             }
             ui->hLabel = CreateWindowExW(0, L"STATIC", L"Click",
                 WS_CHILD | WS_VISIBLE | SS_LEFT,
@@ -396,7 +396,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 if (!g_isClicking) {
                     double clicksPerSecond = 0.0;
                     if (!GetEditDouble(ui->hEdit, &clicksPerSecond) || !(clicksPerSecond >= MIN_CPS && clicksPerSecond <= MAX_CPS)) {
-                        MessageBoxW(nullptr, L"Enter a valid CPS value between 0.1 and 1000.", L"Invalid Input", MB_ICONEXCLAMATION | MB_OK);
+                        MessageBoxW(hWnd, L"Enter a valid CPS value between 0.1 and 1000.", L"Invalid Input", MB_ICONEXCLAMATION | MB_OK);
                         break;
                     }
                     
@@ -478,7 +478,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
     );
     
     if (hWnd == nullptr) {
-        MessageBoxW(nullptr, L"Window Creation Failed!", L"Error", MB_ICONERROR | MB_OK);
+        MessageBoxW(hWnd, L"Window Creation Failed!", L"Error", MB_ICONERROR | MB_OK);
         if (hMutex) CloseHandle(hMutex);
         return 1;
     }

@@ -9,7 +9,7 @@ constexpr int HOTKEY_ID = 1;
 static volatile bool g_isClicking = false;
 static HANDLE g_hThread = NULL;
 
-static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData) {
+static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR) {
     switch (uMsg) {
         case WM_CHAR: {
             char ch = (char)wParam;
@@ -162,7 +162,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
     return 0;
 }
 
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd) {
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nShowCmd) {
     const char szClassName[] = "Autoclick";
     
     HWND hWnd = FindWindow(szClassName, "Autoclick");

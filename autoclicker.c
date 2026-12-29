@@ -17,12 +17,12 @@ LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
             if (ch >= '0' && ch <= '9') break;
             if (ch == '.') {
                 char buf[256];
-                GetWindowText(hWnd, buf, 256);
+                int len = GetWindowText(hWnd, buf, sizeof(buf));
                 DWORD start = 0, end = 0;
                 SendMessage(hWnd, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
                 
                 BOOL hasDot = FALSE;
-                for (int i = 0; i < 256 && buf[i] != '\0'; ++i) {
+                for (int i = 0; i < len; ++i) {
                     if (buf[i] == '.' && (i < (int)start || i >= (int)end)) {
                         hasDot = TRUE;
                         break;

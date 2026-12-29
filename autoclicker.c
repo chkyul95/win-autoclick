@@ -22,7 +22,7 @@ LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
                 SendMessage(hWnd, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
                 
                 BOOL hasDot = FALSE;
-                for (int i = 0; buf[i] != '\0'; ++i) {
+                for (int i = 0; i < 256 && buf[i] != '\0'; ++i) {
                     if (buf[i] == '.' && (i < (int)start || i >= (int)end)) {
                         hasDot = TRUE;
                         break;

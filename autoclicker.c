@@ -143,14 +143,11 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
                                                clipText[len - 1] == L'\r' || clipText[len - 1] == L'\n')) {
                                 --len;
                             }
-                            LRESULT maxLen = SendMessageW(hWnd, EM_GETLIMITTEXT, 0, 0);
-                            if (len < BUF_SIZE && (maxLen == 0 || len <= (size_t)maxLen)) {
-                                wchar_t clean[BUF_SIZE] = {};
-                                wmemcpy(clean, clipText, len);
-                                clean[len] = L'\0';
-                                SendMessageW(hWnd, EM_REPLACESEL, TRUE, (LPARAM)clean);
-                                pasted = true;
-                            }
+                            wchar_t clean[BUF_SIZE] = {};
+                            wmemcpy(clean, clipText, len);
+                            clean[len] = L'\0';
+                            SendMessageW(hWnd, EM_REPLACESEL, TRUE, (LPARAM)clean);
+                            pasted = true;
                         }
                         GlobalUnlock(hData);
                     }

@@ -460,5 +460,5 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
         DispatchMessageW(&msg);
     }
     if (hMutex) CloseHandle(hMutex);
-    return msg.wParam;
+    return (int)msg.wParam;
 }

@@ -181,7 +181,7 @@ static DWORD WINAPI InputThread(LPVOID lpParam) {
         QueryPerformanceCounter(&now);
         double remainingTicks = nextTick - (double)now.QuadPart;
         
-        if (remainingTicks < -(double)freq.QuadPart) {
+        if (remainingTicks < -ticksPerClick) {
             nextTick = (double)now.QuadPart;
             remainingTicks = 0.0;
         }

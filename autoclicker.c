@@ -100,6 +100,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     
     switch (message) {
         case WM_CLOSE:
+            DeleteObject(hUiFont);
             StopClicking();
             UnregisterHotKey(hWnd, HOTKEY_ID);
             DestroyWindow(hWnd);

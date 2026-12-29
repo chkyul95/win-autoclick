@@ -200,7 +200,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             PostQuitMessage(0);
             break;
         case WM_CREATE:
-            HINSTANCE hInstance = GetModuleHandle(nullptr);
+            HINSTANCE hInstance = GetModuleHandleW(nullptr);
             
             g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
             
@@ -218,10 +218,10 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             hStatus = CreateWindowExW(0, L"STATIC", L"Status: Stopped",
                 WS_CHILD | WS_VISIBLE | SS_CENTER, 20, 80, 245, 20, hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
             
-            NONCLIENTMETRICS ncm = {};
+            NONCLIENTMETRICSW ncm = {};
             ncm.cbSize = sizeof(ncm);
-            if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0)) {
-                hUiFont = CreateFontIndirect(&ncm.lfMessageFont);
+            if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0)) {
+                hUiFont = CreateFontIndirectW(&ncm.lfMessageFont);
             }
             
             if (hUiFont) {
@@ -267,7 +267,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             break;
         
         default:
-            return DefWindowProc(hWnd, message, wParam, lParam);
+            return DefWindowProcW(hWnd, message, wParam, lParam);
     }
     return 0;
 }
@@ -289,18 +289,18 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
     MSG msg;
     WNDCLASSEXW wc = {};
     
-    wc.cbSize = sizeof(WNDCLASSEX);
+    wc.cbSize = sizeof(WNDCLASSEXW);
     wc.style = 0;
     wc.lpfnWndProc = WndProc;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wc.hInstance = hInstance;
-    wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.lpszMenuName = nullptr;
     wc.lpszClassName = szClassName;
-    wc.hIconSm = LoadIcon(nullptr, IDI_APPLICATION);
+    wc.hIconSm = LoadIconW(nullptr, IDI_APPLICATION);
     
     if (!RegisterClassExW(&wc)) {
         MessageBoxW(nullptr, L"Window Registration Failed!", L"Error", MB_ICONERROR | MB_OK);

@@ -10,15 +10,21 @@ enum : int { HOTKEY_ID = 1, EDIT_ID = 101 };
 constexpr size_t BUF_SIZE = 256;
 constexpr double MAX_CPS = 1'000.0;
 
-static volatile bool g_isClicking = false;
+typedef struct {
+    HWND hWnd;
+    double cps;
+} ClickParams;
+
 static HANDLE g_hThread = nullptr;
+static HANDLE g_hStopEvent = nullptr;
+static volatile bool g_isClicking = false;
 
 static bool IsValidFloatText(const wchar_t* text) {
     if (!text || *text == L'\0') return false;
     bool hasDot = false;
     bool hasDigit = false;
     for (const wchar_t* p = text; *p != L'\0'; ++p) {
-        if (*p >= L'0' ** *p <= L'9') {
+        if (*p >= L'0' && *p <= L'9') {
             hasDigit = true;
         } else if (*p == L'.' && !hasDot) {
             hasDot = true;
@@ -106,24 +112,63 @@ static void ClickLeft() {
 }
 
 static DWORD WINAPI InputThread(LPVOID lpParam) {
-    DWORD interval = (DWORD)(uintptr_t)lpParam;
+    ClickParams* params = (ClickParams*)lpParam;
+    double cps = params->cps;
+    HeapFree(GetProcessHeap(), 0, params);
     
-    while (g_isClicking) {
+    HANDLE hTimer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    if (!hTimer) {
+        hTimer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
+    }
+    
+    LARGE_INTEGER freq, now;
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&now);
+    
+    double ticksPerClick = (double)freq.QuadPart / cps;
+    double nextTick = (double)now.QuadPart;
+    
+    HANDLE waitHandles[2] = {g_hStopEvent, hTimer};
+    
+    while (WaitForSingleObject(g_hStopEvent, 0) == WAIT_TIMEOUT) {
         ClickLeft();
-        if (interval > 0) {
-            Sleep(interval);
+        
+        nextTick += ticksPerClick;
+        QueryPerformanceCounter(&now);
+        double remainingTicks = nextTick - (double)now.QuadPart;
+        
+        if (remainingTicks < -(double)freq.QuadPart) {
+            nextTick = (double)now.QuadPart;
+            remainingTicks = 0.0;
+        }
+        
+        if (remainingTicks > 0.0 && hTimer) {
+            LARGE_INTEGER dueTime;
+            dueTime.QuadPart = -(LONGLONG)(remainingTicks * 10'000'000.0 / (double)freq.QuadPart);
+            if (dueTime.QuadPart < 0) {
+                SetWaitableTimer(hTimer, &dueTime, 0, nullptr, nullptr, FALSE);
+                DWORD waitRes = WaitForMultipleObjects(2, waitHandles, FALSE, INFINITE);
+                if (waitRes == WAIT_OBJECT_0) break;
+            }
         }
     }
+    
+    if (hTimer) CloseHandle(hTimer);
     return 0;
 }
 
 static void StopClicking() {
-    g_isClicking = false;
-    if (g_hThread != nullptr) {
+    if (!g_isClicking) return;
+    
+    if (g_hStopEvent) {
+        SetEvent(g_hStopEvent);
+    }
+    if (g_hThread) {
         WaitForSingleObject(g_hThread, INFINITE);
         CloseHandle(g_hThread);
         g_hThread = nullptr;
     }
+    g_isClicking = false;
 }
 
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -135,6 +180,10 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
         case WM_CLOSE:
             StopClicking();
             UnregisterHotKey(hWnd, HOTKEY_ID);
+            if (g_hStopEvent) {
+                CloseHandle(g_hStopEvent);
+                g_hStopEvent = nullptr;
+            }
             DestroyWindow(hWnd);
             break;
         case WM_DESTROY:
@@ -143,6 +192,8 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             break;
         case WM_CREATE:
             HINSTANCE hInstance = GetModuleHandle(nullptr);
+            
+            g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
             
             if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL, VK_F3)) {
                 MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Error", MB_ICONEXCLAMATION | MB_OK);
@@ -174,21 +225,31 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             break;
         
         case WM_HOTKEY:
-            switch (wParam) {
-                case HOTKEY_ID:
-                    if (!g_isClicking) {
-                        double clicksPerSecond = 0.0;
-                        if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > MAX_CPS) {
-                            MessageBoxW(nullptr, L"Invalid Input! Enter a CPS value between 0 and 1000.", L"Error", MB_ICONEXCLAMATION | MB_OK);
-                            break;
-                        }
-                        DWORD interval = (DWORD)(1000.0 / clicksPerSecond);
-                        g_isClicking = true;
-                        g_hThread = CreateThread(nullptr, 0, InputThread, (LPVOID)(uintptr_t)interval, 0, nullptr);
-                    } else {
-                        StopClicking();
+            if (wParam == HOTKEY_ID) {
+                if (!g_isClicking) {
+                    double clicksPerSecond = 0.0;
+                    if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > MAX_CPS) {
+                        MessageBoxW(nullptr, L"Invalid Input! Enter a CPS value between 0 and 1000.", L"Error", MB_ICONEXCLAMATION | MB_OK);
+                        break;
                     }
-                    break;
+                    
+                    ClickParams* params = (ClickParams*)HeapAlloc(GetProcessHeap(), 0, sizeof(ClickParams));
+                    if (!params) break;
+                    params->hWnd = hWnd;
+                    params->cps = clicksPerSecond;
+                    
+                    ResetEvent(g_hStopEvent);
+                    g_hThread = CreateThread(nullptr, 0, InputThread, params, 0, nullptr);
+                    if (g_hThread == nullptr) {
+                        HeapFree(GetProcessHeap(), 0, params);
+                        MessageBoxW(hWnd, L"Failed to start clicking thread!", L"Error", MB_ICONERROR | MB_OK);
+                        break;
+                    }
+                    
+                    g_isClicking = true;
+                } else {
+                    StopClicking();
+                }
             }
             break;
         

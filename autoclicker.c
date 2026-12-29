@@ -21,7 +21,6 @@ constexpr double MIN_CPS = 0.1;
 constexpr double MAX_CPS = 1'000.0;
 
 typedef struct {
-    HWND hWnd;
     double cps;
 } ClickParams;
 
@@ -333,7 +332,6 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                     
                     ClickParams* params = (ClickParams*)HeapAlloc(GetProcessHeap(), 0, sizeof(ClickParams));
                     if (!params) break;
-                    params->hWnd = hWnd;
                     params->cps = clicksPerSecond;
                     
                     ResetEvent(g_hStopEvent);

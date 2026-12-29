@@ -5,6 +5,9 @@
 #include <errno.h>
 
 constexpr int HOTKEY_ID = 1;
+constexpr int EDIT_ID = 101;
+constexpr size_t BUF_SIZE = 256;
+constexpr double MAX_CPS = 1'000.0;
 
 static volatile bool g_isClicking = false;
 static HANDLE g_hThread = NULL;
@@ -16,7 +19,7 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
             if (ch < 32) break;
             if (ch >= '0' && ch <= '9') break;
             if (ch == '.') {
-                char buf[256];
+                char buf[BUF_SIZE];
                 int len = GetWindowText(hWnd, buf, sizeof(buf));
                 DWORD start = 0, end = 0;
                 SendMessage(hWnd, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
@@ -44,7 +47,7 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 }
 
 static bool GetEditDouble(HWND hEdit, double* outValue) {
-    char buf[256];
+    char buf[BUF_SIZE];
     int len = GetWindowText(hEdit, buf, (int)sizeof(buf));
     if (len <= 0) return false;
     
@@ -114,7 +117,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             HWND hLabel = CreateWindowEx(0, "STATIC", "Click",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, NULL, hInstance, NULL);
             hEdit = CreateWindowEx(WS_EX_CLIENTEDGE, "EDIT", "0",
-                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)(UINT_PTR)101, hInstance, NULL);
+                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, NULL);
             HWND hLabel2 = CreateWindowEx(0, "STATIC", "times per second",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, NULL, hInstance, NULL);
             HWND hLabel3 = CreateWindowEx(0, "STATIC", "Hotkey: Ctrl + F3",
@@ -142,7 +145,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 case HOTKEY_ID:
                     if (!g_isClicking) {
                         double clicksPerSecond = 0.0;
-                        if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > 1000.0) {
+                        if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > MAX_CPS) {
                             MessageBox(NULL, "Invalid Input! Enter a CPS value between 0 and 1000.", "Error", MB_ICONEXCLAMATION | MB_OK);
                             break;
                         }

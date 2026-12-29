@@ -224,10 +224,10 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             }
             
             if (hUiFont) {
-                SendMessage(hLabel, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-                SendMessage(hLabel2, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-                SendMessage(hLabel3, WM_SETFONT, (WPARAM)hUiFont, TRUE);
-                SendMessage(hEdit, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessageW(hLabel, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessageW(hLabel2, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessageW(hLabel3, WM_SETFONT, (WPARAM)hUiFont, TRUE);
+                SendMessageW(hEdit, WM_SETFONT, (WPARAM)hUiFont, TRUE);
                 SendMessageW(hStatus, WM_SETFONT, (WPARAM)hUiFont, TRUE);
             }
             

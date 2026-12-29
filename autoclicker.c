@@ -1,3 +1,6 @@
+#define WINVER 0x0A00
+#define _WIN32_WINNT 0x0A00
+
 #include <windows.h>
 #include <commctrl.h>
 
@@ -218,6 +221,10 @@ static void StopClicking(HWND hEdit, HWND hStatus) {
     if (hStatus) SetWindowTextW(hStatus, L"Status: Stopped");
 }
 
+static int ScaleDpi(int val, UINT dpi) {
+    return MulDiv(val, (int)dpi, 96);
+}
+
 static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
     static HWND hEdit = nullptr;
     static HWND hStatus = nullptr;
@@ -242,6 +249,9 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             SetBkMode(hdc, TRANSPARENT);
             return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
         case WM_CREATE:
+            UINT dpi = GetDpiForWindow(hWnd);
+            if (dpi == 0) dpi = 96;
+            
             HINSTANCE hInstance = GetModuleHandleW(nullptr);
             
             g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -250,19 +260,29 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Warning", MB_ICONWARNING | MB_OK);
             }
             HWND hLabel = CreateWindowExW(0, L"STATIC", L"Click",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 22, 35, 20, hWnd, nullptr, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_LEFT,
+                ScaleDpi(20, dpi), ScaleDpi(22, dpi), ScaleDpi(35, dpi), ScaleDpi(20, dpi),
+                hWnd, nullptr, hInstance, nullptr);
             hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"10",
-                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 75, 22, hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | ES_RIGHT,
+                ScaleDpi(60, dpi), ScaleDpi(20, dpi), ScaleDpi(75, dpi), ScaleDpi(22, dpi),
+                hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, nullptr);
             HWND hLabel2 = CreateWindowExW(0, L"STATIC", L"times per second",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 145, 22, 120, 20, hWnd, nullptr, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_LEFT,
+                ScaleDpi(145, dpi), ScaleDpi(22, dpi), ScaleDpi(120, dpi), ScaleDpi(20, dpi),
+                hWnd, nullptr, hInstance, nullptr);
             HWND hLabel3 = CreateWindowExW(0, L"STATIC", L"Hotkey: Ctrl + F3",
-                WS_CHILD | WS_VISIBLE | SS_CENTER, 20, 55, 245, 20, hWnd, nullptr, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTER,
+                ScaleDpi(20, dpi), ScaleDpi(55, dpi), ScaleDpi(245, dpi), ScaleDpi(20, dpi),
+                hWnd, nullptr, hInstance, nullptr);
             hStatus = CreateWindowExW(0, L"STATIC", L"Status: Stopped",
-                WS_CHILD | WS_VISIBLE | SS_CENTER, 20, 80, 245, 20, hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTER,
+                ScaleDpi(20, dpi), ScaleDpi(80, dpi), ScaleDpi(245, dpi), ScaleDpi(20, dpi),
+                hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
             
             NONCLIENTMETRICSW ncm = {};
             ncm.cbSize = sizeof(ncm);
-            if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0)) {
+            if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi)) {
                 hUiFont = CreateFontIndirectW(&ncm.lfMessageFont);
             }
             

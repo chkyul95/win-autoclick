@@ -333,6 +333,10 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             SetWindowLongPtrW(hWnd, GWLP_USERDATA, (LONG_PTR)ui);
             
             g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            if (!g_hStopEvent) {
+                MessageBoxW(hWnd, L"Failed to create stop event!", L"Error", MB_ICONERROR | MB_OK);
+                return -1;
+            }
             
             UINT dpi = GetDpiForWindow(hWnd);
             if (dpi == 0) dpi = 96;

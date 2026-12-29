@@ -330,15 +330,19 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             SetBkMode(hdc, TRANSPARENT);
             return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
         case WM_CREATE:
-            ui = (AppUiState*)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(AppUiState));
-            if (!ui) return -1;
-            SetWindowLongPtrW(hWnd, GWLP_USERDATA, (LONG_PTR)ui);
-            
             g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
             if (!g_hStopEvent) {
                 MessageBoxW(hWnd, L"Failed to create stop event!", L"Error", MB_ICONERROR | MB_OK);
                 return -1;
             }
+            
+            ui = (AppUiState*)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(AppUiState));
+            if (!ui) {
+                CloseHandle(g_hStopEvent);
+                g_hStopEvent = nullptr;
+                return -1;
+            }
+            SetWindowLongPtrW(hWnd, GWLP_USERDATA, (LONG_PTR)ui);
             
             UINT dpi = GetDpiForWindow(hWnd);
             if (dpi == 0) dpi = 96;

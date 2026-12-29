@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <timeapi.h>
+#include <imm.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -376,6 +377,8 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             DWORD exStyle = (DWORD)GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
             AdjustWindowRectExForDpi(&rc, style, FALSE, exStyle, dpi);
             SetWindowPos(hWnd, nullptr, 0, 0, rc.right - rc.left, rc.bottom - rc.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            
+            ImmAssociateContext(ui->hEdit, nullptr);
             break;
         
         case WM_DPICHANGED:

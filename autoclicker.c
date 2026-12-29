@@ -46,7 +46,7 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }
 
-static bool GetEditDouble(HWND hEdit, double* outValue) {
+[[nodiscard]] static bool GetEditDouble(HWND hEdit, double* outValue) {
     char buf[BUF_SIZE];
     int len = GetWindowText(hEdit, buf, (int)sizeof(buf));
     if (len <= 0) return false;

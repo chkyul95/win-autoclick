@@ -145,8 +145,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 case HOTKEY_ID:
                     if (!g_isClicking) {
                         double clicksPerSecond = 0.0;
-                        if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0) {
-                            MessageBox(NULL, "Invalid Input!", "Error", MB_ICONEXCLAMATION | MB_OK);
+                        if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > 1000.0) {
+                            MessageBox(NULL, "Invalid Input! Enter a CPS value between 0 and 1000.", "Error", MB_ICONEXCLAMATION | MB_OK);
                             break;
                         }
                         DWORD interval = (DWORD)(1000.0 / clicksPerSecond);

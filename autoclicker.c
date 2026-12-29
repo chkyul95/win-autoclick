@@ -84,8 +84,12 @@ static bool CanPasteFloatText(HWND hEdit, const wchar_t* pasteText) {
     
     size_t selLen = (size_t)(end - start);
     if (selLen > (size_t)currentLen) return false;
-    if (pasteLen >= BUF_SIZE) return false;
-    if ((size_t)currentLen - selLen > (BUF_SIZE - 1) - pasteLen) return false;
+    
+    LRESULT limitRes = SendMessageW(hEdit, EM_GETLIMITTEXT, 0, 0);
+    size_t maxAllowed = (limitRes > 0 && (size_t)limitRes < BUF_SIZE) ? (size_t)limitRes : (BUF_SIZE - 1);
+    
+    size_t resultLen = ((size_t)currentLen - selLen) + pasteLen;
+    if (resultLen > maxAllowed) return false;
     
     size_t prefixLen = (size_t)start;
     size_t suffixLen = (size_t)currentLen - (size_t)end;

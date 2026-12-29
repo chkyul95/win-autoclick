@@ -123,7 +123,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
             hLabel3 = CreateWindowEx(0, "STATIC", "Hotkey: Ctrl + F3",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 90, 60, 100, 20, hWnd, NULL, hInstance, NULL);
             
-            NONCLIENTMETRICS ncm = {sizeof(ncm)};
+            NONCLIENTMETRICS ncm = {};
+            ncm.cbSize = sizeof(ncm);
+            
             if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0)) {
                 hUiFont = CreateFontIndirect(&ncm.lfMessageFont);
             }

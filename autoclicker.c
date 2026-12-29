@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <errno.h>
+#include <wchar.h>
 
 enum : int {
     HOTKEY_ID = 1,
@@ -41,6 +42,37 @@ static bool IsValidFloatText(const wchar_t* text) {
     return hasDigit;
 }
 
+static bool CanPasteFloatText(HWND hEdit, const wchar_t* pasteText) {
+    if (!pasteText || *pasteText == L'\0') return false;
+    
+    wchar_t currentText[BUF_SIZE] = {};
+    int currentLen = GetWindowTextW(hEdit, currentText, (int)BUF_SIZE);
+    if (currentLen < 0) currentLen = 0;
+    if (currentLen >= (int)BUF_SIZE) currentLen = (int)BUF_SIZE - 1;
+    
+    DWORD start = 0, end = 0;
+    SendMessageW(hEdit, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+    if ((int)end > currentLen) end = (DWORD)currentLen;
+    if (start > end) start = end;
+    
+    size_t pasteLen = wcslen(pasteText);
+    size_t selLen = (size_t)(end - start);
+    if (selLen > (size_t)currentLen) return false;
+    if (pasteLen >= BUF_SIZE) return false;
+    if ((size_t)currentLen - selLen > (BUF_SIZE - 1) - pasteLen) return false;
+    
+    size_t prefixLen = (size_t)start;
+    size_t suffixLen = (size_t)currentLen - (size_t)end;
+    
+    wchar_t simulated[BUF_SIZE] = {};
+    wmemcpy(simulated, currentText, prefixLen);
+    wmemcpy(simulated + prefixLen, pasteText, pasteLen);
+    wmemcpy(simulated + prefixLen + pasteLen, currentText + end, suffixLen);
+    simulated[prefixLen + pasteLen + suffixLen] = L'\0';
+    
+    return IsValidFloatText(simulated);
+}
+
 static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR) {
     switch (uMsg) {
         case WM_CHAR: {
@@ -66,21 +98,21 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
             return 0;
         }
         case WM_PASTE:
-            if (OpenClipboard(hWnd)) {
+            bool valid = false;
+            if (IsClipboardFormatAvailable(CF_UNICODETEXT) && OpenClipboard(hWnd)) {
                 HANDLE hData = GetClipboardData(CF_UNICODETEXT);
-                bool valid = true;
                 if (hData) {
                     const wchar_t* clipText = (const wchar_t*)GlobalLock(hData);
                     if (clipText) {
-                        valid = IsValidFloatText(clipText);
+                        valid = CanPasteFloatText(hWnd, clipText);
                         GlobalUnlock(hData);
                     }
                 }
                 CloseClipboard();
-                if (!valid) {
-                    MessageBeep(MB_OK);
-                    return 0;
-                }
+            }
+            if (!valid) {
+                MessageBeep(MB_OK);
+                return 0;
             }
             break;
         

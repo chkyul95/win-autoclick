@@ -9,7 +9,7 @@ constexpr int HOTKEY_ID = 1;
 static volatile bool g_isClicking = false;
 static HANDLE g_hThread = NULL;
 
-LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData) {
+static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData) {
     switch (uMsg) {
         case WM_CHAR: {
             char ch = (char)wParam;
@@ -43,7 +43,7 @@ LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }
 
-bool GetEditDouble(HWND hEdit, double* outValue) {
+static bool GetEditDouble(HWND hEdit, double* outValue) {
     char buf[256];
     int len = GetWindowText(hEdit, buf, (int)sizeof(buf));
     if (len <= 0) return false;
@@ -62,14 +62,14 @@ bool GetEditDouble(HWND hEdit, double* outValue) {
     return true;
 }
 
-void ClickLeft() {
+static void ClickLeft() {
     INPUT btn[2] = {0};
     btn[0].type = INPUT_MOUSE; btn[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
     btn[1].type = INPUT_MOUSE; btn[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
     SendInput(2, btn, sizeof(INPUT));
 }
 
-DWORD WINAPI InputThread(LPVOID lpParam) {
+static DWORD WINAPI InputThread(LPVOID lpParam) {
     DWORD interval = (DWORD)(uintptr_t)lpParam;
     
     while (g_isClicking) {
@@ -81,7 +81,7 @@ DWORD WINAPI InputThread(LPVOID lpParam) {
     return 0;
 }
 
-void StopClicking() {
+static void StopClicking() {
     g_isClicking = false;
     if (g_hThread != NULL) {
         WaitForSingleObject(g_hThread, INFINITE);
@@ -90,7 +90,7 @@ void StopClicking() {
     }
 }
 
-LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
+static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
     static HWND hEdit;
     
     static HFONT hUiFont = NULL;

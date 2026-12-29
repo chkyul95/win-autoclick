@@ -237,6 +237,10 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             if (hUiFont) DeleteObject(hUiFont);
             PostQuitMessage(0);
             break;
+        case WM_CTLCOLORSTATIC:
+            HDC hdc = (HDC)wParam;
+            SetBkMode(hdc, TRANSPARENT);
+            return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
         case WM_CREATE:
             HINSTANCE hInstance = GetModuleHandleW(nullptr);
             

@@ -99,12 +99,12 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
     
     switch (message) {
         case WM_CLOSE:
-            DeleteObject(hUiFont);
             StopClicking();
             UnregisterHotKey(hWnd, HOTKEY_ID);
             DestroyWindow(hWnd);
             break;
         case WM_DESTROY:
+            if (hUiFont) DeleteObject(hUiFont);
             PostQuitMessage(0);
             break;
         case WM_CREATE:

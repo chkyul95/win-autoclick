@@ -91,9 +91,6 @@ void StopClicking() {
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
-    static HWND hLabel;
-    static HWND hLabel2;
-    static HWND hLabel3;
     static HWND hEdit;
     
     static HFONT hUiFont = NULL;
@@ -114,13 +111,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
             if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL, VK_F3)) {
                 MessageBox(NULL, "Hotkey Registration Failed!", "Error", MB_ICONEXCLAMATION | MB_OK);
             }
-            hLabel = CreateWindowEx(0, "STATIC", "Click",
+            HWND hLabel = CreateWindowEx(0, "STATIC", "Click",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, NULL, hInstance, NULL);
             hEdit = CreateWindowEx(WS_EX_CLIENTEDGE, "EDIT", "0",
                 WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)(UINT_PTR)101, hInstance, NULL);
-            hLabel2 = CreateWindowEx(0, "STATIC", "times per second",
+            HWND hLabel2 = CreateWindowEx(0, "STATIC", "times per second",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, NULL, hInstance, NULL);
-            hLabel3 = CreateWindowEx(0, "STATIC", "Hotkey: Ctrl + F3",
+            HWND hLabel3 = CreateWindowEx(0, "STATIC", "Hotkey: Ctrl + F3",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 90, 60, 100, 20, hWnd, NULL, hInstance, NULL);
             
             NONCLIENTMETRICS ncm = {};

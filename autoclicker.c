@@ -108,7 +108,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         case WM_DESTROY:
             PostQuitMessage(0);
             break;
-        case WM_CREATE:
+        case WM_CREATE: {
             HINSTANCE hInstance = GetModuleHandle(NULL);
             
             if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL, VK_F3)) {
@@ -137,6 +137,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
             
             SetWindowSubclass(hEdit, FloatEditProc, 1, 0);
             break;
+        }
         case WM_HOTKEY: {
             switch (wParam) {
                 case HOTKEY_ID:

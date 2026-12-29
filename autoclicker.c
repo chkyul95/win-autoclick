@@ -428,6 +428,8 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
 }
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    
     const wchar_t szClassName[] = L"Autoclick";
     
     HANDLE hMutex = CreateMutexW(nullptr, TRUE, L"Local\\AutoclickSingleInstanceMutex");

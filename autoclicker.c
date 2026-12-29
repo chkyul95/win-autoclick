@@ -114,23 +114,39 @@ static LRESULT CALLBACK FloatEditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
             return 0;
         }
         case WM_PASTE:
-            bool valid = false;
+            bool pasted = false;
             if (IsClipboardFormatAvailable(CF_UNICODETEXT) && OpenClipboard(hWnd)) {
                 HANDLE hData = GetClipboardData(CF_UNICODETEXT);
                 if (hData) {
                     const wchar_t* clipText = (const wchar_t*)GlobalLock(hData);
                     if (clipText) {
-                        valid = CanPasteFloatText(hWnd, clipText);
+                        if (CanPasteFloatText(hWnd, clipText)) {
+                            while (*clipText == L' ' || *clipText == L'\t' || *clipText == L'\r' || *clipText == L'\n') {
+                                ++clipText;
+                            }
+                            size_t len = wcslen(clipText);
+                            while (len > 0 && (clipText[len - 1] == L' ' || clipText[len - 1] == L'\t' ||
+                                               clipText[len - 1] == L'\r' || clipText[len - 1] == L'\n')) {
+                                --len;
+                            }
+                            LRESULT maxLen = SendMessageW(hWnd, EM_GETLIMITTEXT, 0, 0);
+                            if (len < BUF_SIZE && (maxLen == 0 || len <= (size_t)maxLen)) {
+                                wchar_t clean[BUF_SIZE] = {};
+                                wmemcpy(clean, clipText, len);
+                                clean[len] = L'\0';
+                                SendMessageW(hWnd, EM_REPLACESEL, TRUE, (LPARAM)clean);
+                                pasted = true;
+                            }
+                        }
                         GlobalUnlock(hData);
                     }
                 }
                 CloseClipboard();
             }
-            if (!valid) {
+            if (!pasted) {
                 MessageBeep(MB_OK);
-                return 0;
             }
-            break;
+            return 0;
         
         case WM_NCDESTROY:
             RemoveWindowSubclass(hWnd, FloatEditProc, uIdSubclass);

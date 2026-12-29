@@ -284,17 +284,22 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
     switch (message) {
         case WM_CLOSE:
             StopClicking(hEdit, hStatus);
+            DestroyWindow(hWnd);
+            break;
+            
+        case WM_DESTROY:
             UnregisterHotKey(hWnd, HOTKEY_ID);
             if (g_hStopEvent) {
                 CloseHandle(g_hStopEvent);
                 g_hStopEvent = nullptr;
             }
-            DestroyWindow(hWnd);
-            break;
-        case WM_DESTROY:
-            if (hUiFont) DeleteObject(hUiFont);
+            if (hUiFont) {
+                DeleteObject(hUiFont);
+                hUiFont = nullptr;
+            }
             PostQuitMessage(0);
             break;
+            
         case WM_CTLCOLORSTATIC:
             HDC hdc = (HDC)wParam;
             SetBkMode(hdc, TRANSPARENT);

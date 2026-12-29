@@ -198,7 +198,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
             
             if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL, VK_F3)) {
-                MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Error", MB_ICONEXCLAMATION | MB_OK);
+                MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Warning", MB_ICONWARNING | MB_OK);
             }
             HWND hLabel = CreateWindowExW(0, L"STATIC", L"Click",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, nullptr, hInstance, nullptr);
@@ -231,7 +231,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 if (!g_isClicking) {
                     double clicksPerSecond = 0.0;
                     if (!GetEditDouble(hEdit, &clicksPerSecond) || clicksPerSecond <= 0.0 || clicksPerSecond > MAX_CPS) {
-                        MessageBoxW(nullptr, L"Invalid Input! Enter a CPS value between 0 and 1000.", L"Error", MB_ICONEXCLAMATION | MB_OK);
+                        MessageBoxW(nullptr, L"Enter a valid CPS value between 0 and 1000.", L"Invalid Input", MB_ICONEXCLAMATION | MB_OK);
                         break;
                     }
                     
@@ -293,7 +293,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
     wc.hIconSm = LoadIcon(nullptr, IDI_APPLICATION);
     
     if (!RegisterClassExW(&wc)) {
-        MessageBoxW(nullptr, L"Window Registration Failed!", L"Error", MB_ICONEXCLAMATION | MB_OK);
+        MessageBoxW(nullptr, L"Window Registration Failed!", L"Error", MB_ICONERROR | MB_OK);
         if (hMutex) CloseHandle(hMutex);
         return 1;
     }
@@ -301,7 +301,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
     HWND hWnd = CreateWindowExW(WS_EX_CLIENTEDGE, szClassName, L"Autoclick", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, 300, 160, nullptr, nullptr, hInstance, nullptr);
     
     if (hWnd == nullptr) {
-        MessageBoxW(nullptr, L"Window Creation Failed!", L"Error", MB_ICONEXCLAMATION | MB_OK);
+        MessageBoxW(nullptr, L"Window Creation Failed!", L"Error", MB_ICONERROR | MB_OK);
         if (hMutex) CloseHandle(hMutex);
         return 1;
     }

@@ -154,6 +154,12 @@ static DWORD WINAPI InputThread(LPVOID lpParam) {
     double cps = params->cps;
     HeapFree(GetProcessHeap(), 0, params);
     
+    while ((GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0) {
+        if (WaitForSingleObject(g_hStopEvent, 10) == WAIT_OBJECT_0) {
+            return 0;
+        }
+    }
+    
     HANDLE hTimer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
     if (!hTimer) {
         hTimer = CreateWaitableTimerW(nullptr, FALSE, nullptr);

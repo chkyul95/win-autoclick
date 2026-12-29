@@ -207,13 +207,13 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
                 MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Warning", MB_ICONWARNING | MB_OK);
             }
             HWND hLabel = CreateWindowExW(0, L"STATIC", L"Click",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 20, 40, 20, hWnd, nullptr, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 22, 35, 20, hWnd, nullptr, hInstance, nullptr);
             hEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"0",
-                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 80, 20, hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | ES_RIGHT, 60, 20, 75, 22, hWnd, (HMENU)(UINT_PTR)EDIT_ID, hInstance, nullptr);
             HWND hLabel2 = CreateWindowExW(0, L"STATIC", L"times per second",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 140, 20, 120, 20, hWnd, nullptr, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 145, 22, 120, 20, hWnd, nullptr, hInstance, nullptr);
             HWND hLabel3 = CreateWindowExW(0, L"STATIC", L"Hotkey: Ctrl + F3",
-                WS_CHILD | WS_VISIBLE | SS_LEFT, 90, 60, 100, 20, hWnd, nullptr, hInstance, nullptr);
+                WS_CHILD | WS_VISIBLE | SS_CENTER, 20, 55, 245, 20, hWnd, nullptr, hInstance, nullptr);
             hStatus = CreateWindowExW(0, L"STATIC", L"Status: Stopped",
                 WS_CHILD | WS_VISIBLE | SS_CENTER, 20, 80, 245, 20, hWnd, (HMENU)(UINT_PTR)STATUS_ID, hInstance, nullptr);
             
@@ -307,7 +307,12 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nShowCmd) {
         return 1;
     }
     
-    HWND hWnd = CreateWindowExW(WS_EX_CLIENTEDGE, szClassName, L"Autoclick", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, 300, 160, nullptr, nullptr, hInstance, nullptr);
+    HWND hWnd = CreateWindowExW(
+        WS_EX_CLIENTEDGE, szClassName, L"Autoclick",
+        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+        CW_USEDEFAULT, CW_USEDEFAULT, 300, 155,
+        nullptr, nullptr, hInstance, nullptr
+    );
     
     if (hWnd == nullptr) {
         MessageBoxW(nullptr, L"Window Creation Failed!", L"Error", MB_ICONERROR | MB_OK);

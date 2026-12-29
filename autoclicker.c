@@ -63,7 +63,7 @@ static bool GetEditDouble(HWND hEdit, double* outValue) {
 }
 
 static void ClickLeft() {
-    INPUT btn[2] = {0};
+    INPUT btn[2] = {};
     btn[0].type = INPUT_MOUSE; btn[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
     btn[1].type = INPUT_MOUSE; btn[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
     SendInput(2, btn, sizeof(INPUT));

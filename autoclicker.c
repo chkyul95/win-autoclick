@@ -204,7 +204,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
             
             g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
             
-            if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL, VK_F3)) {
+            if (!RegisterHotKey(hWnd, HOTKEY_ID, MOD_CONTROL | MOD_NOREPEAT, VK_F3)) {
                 MessageBoxW(nullptr, L"Hotkey Registration Failed!", L"Warning", MB_ICONWARNING | MB_OK);
             }
             HWND hLabel = CreateWindowExW(0, L"STATIC", L"Click",
